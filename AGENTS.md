@@ -1,0 +1,10 @@
+# AGENTS.md
+
+## Project workflow
+
+- This Python codebase is managed with `uv`. Use `uv` to manage dependencies
+  and run project tools and commands (for example, `uv run ...`).
+- A code change is not complete until the required quality checks in
+  [doc/contributing/codebase.md](doc/contributing/codebase.md) have been run
+  successfully. Run the tests described there as well, and report any check
+  that could not be run.
