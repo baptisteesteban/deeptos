@@ -85,3 +85,18 @@ def test_rejects_non_uint8_image() -> None:
     """Reject images whose dtype is not uint8."""
     with pytest.raises(TypeError):
         add_median_border(np.array([[1]], dtype=np.uint16))
+
+
+def test_rejects_masked_array() -> None:
+    """Reject masked arrays instead of using hidden backing values."""
+    image = np.ma.array([[1, 2]], mask=[[False, True]], dtype=np.uint8)
+    with pytest.raises(TypeError):
+        add_median_border(image)
+
+
+def test_accepts_matrix_as_plain_array() -> None:
+    """Normalize a NumPy matrix and return an ordinary ndarray."""
+    image = np.matrix([[1, 2], [3, 4]], dtype=np.uint8)
+    result = add_median_border(image)
+    assert isinstance(result, np.ndarray)
+    assert not isinstance(result, np.matrix)

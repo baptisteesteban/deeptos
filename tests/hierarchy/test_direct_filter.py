@@ -135,3 +135,44 @@ def test_rejects_nonfinite_threshold(threshold: float) -> None:
     parent, R = max_tree(image)
     with pytest.raises(ValueError):
         direct_filter(image, parent, R, np.array([[1]]), threshold)
+
+
+def test_accepts_matrix_inputs_as_plain_arrays() -> None:
+    """Normalize NumPy matrix image and attribute inputs."""
+    image = np.matrix([[1, 2]], dtype=np.uint8)
+    parent, R = max_tree(np.asarray(image))
+    result = direct_filter(
+        image,
+        np.asmatrix(parent),
+        np.asmatrix(R),
+        np.matrix([[2, 1]], dtype=np.uint8),
+        2,
+    )
+    assert isinstance(result, np.ndarray)
+    assert not isinstance(result, np.matrix)
+
+
+@pytest.mark.parametrize(
+    "image",
+    [
+        np.ma.array([[1]], mask=[[True]], dtype=np.uint8),
+        np.array([1, 2]),
+        np.array([[np.nan]]),
+        np.array([[1 + 2j]]),
+    ],
+)
+def test_rejects_invalid_image(image: Any) -> None:
+    """Validate the image contract before direct filtering."""
+    parent = np.array([[0]], dtype=np.intp)
+    R = np.array([0], dtype=np.intp)
+    with pytest.raises((TypeError, ValueError)):
+        direct_filter(image, parent, R, np.array([[1]]), 1)
+
+
+def test_rejects_masked_attributes() -> None:
+    """Reject masked attributes instead of exposing backing values."""
+    image = np.array([[1]])
+    parent, R = max_tree(image)
+    attributes = np.ma.array([[1]], mask=[[True]])
+    with pytest.raises(TypeError):
+        direct_filter(image, parent, R, attributes, 1)

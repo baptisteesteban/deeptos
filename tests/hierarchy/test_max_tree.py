@@ -177,3 +177,12 @@ def test_rejects_non_integer_connectivity(connectivity: Any) -> None:
     """Reject connectivity values that are not integers."""
     with pytest.raises(TypeError):
         max_tree(np.array([[1]]), connectivity)
+
+
+def test_accepts_matrix_as_plain_array() -> None:
+    """Normalize a NumPy matrix before C-order flattening."""
+    image = np.matrix([[1, 2], [3, 4]], dtype=np.uint8)
+    parent, R = max_tree(image)
+    assert isinstance(parent, np.ndarray)
+    assert not isinstance(parent, np.matrix)
+    assert isinstance(R, np.ndarray)

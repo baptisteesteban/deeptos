@@ -40,6 +40,7 @@ def max_tree(image: np.ndarray, connectivity: int = 4) -> tuple[np.ndarray, np.n
     """
     if not isinstance(image, np.ndarray) or np.ma.isMaskedArray(image):
         raise TypeError("image must be an unmasked NumPy array")
+    image = np.asarray(image)
     if image.ndim != 2 or image.size == 0:
         raise ValueError("image must have two non-empty dimensions")
     if image.dtype.kind not in "iuf":

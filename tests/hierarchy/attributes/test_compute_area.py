@@ -49,3 +49,31 @@ def test_areas_match_upper_level_components(connectivity: int) -> None:
                                 seen.add(neighbor)
                                 pending.append(neighbor)
             assert area.ravel()[pixel] == len(seen)
+
+
+def test_accepts_matrix_tree_and_returns_plain_array() -> None:
+    """Normalize NumPy matrix parent and traversal inputs."""
+    parent, R = max_tree(np.array([[1, 2], [3, 4]], dtype=np.uint8))
+    area = compute_area(np.asmatrix(parent), np.asmatrix(R))
+    assert isinstance(area, np.ndarray)
+    assert not isinstance(area, np.matrix)
+
+
+@pytest.mark.parametrize(
+    "parent,R",
+    [
+        (np.array([0, 1], dtype=np.intp), np.array([0, 1], dtype=np.intp)),
+        (np.array([[0]], dtype=np.float64), np.array([0], dtype=np.intp)),
+        (np.array([[0]], dtype=np.intp), np.array([[0]], dtype=np.intp)),
+        (np.array([[0]], dtype=np.intp), np.array([1], dtype=np.intp)),
+        (np.array([[1]], dtype=np.intp), np.array([0], dtype=np.intp)),
+        (
+            np.ma.array([[0]], mask=[[False]], dtype=np.intp),
+            np.array([0], dtype=np.intp),
+        ),
+    ],
+)
+def test_rejects_invalid_tree_inputs(parent: np.ndarray, R: np.ndarray) -> None:
+    """Reject malformed parent arrays and traversal permutations."""
+    with pytest.raises((TypeError, ValueError)):
+        compute_area(parent, R)

@@ -42,13 +42,51 @@ def direct_filter(
     Raises
     ------
     TypeError
-        If ``attributes`` or ``threshold`` has an unsupported type.
+        If ``image``, ``parent``, ``R``, ``attributes``, or ``threshold`` has
+        an unsupported type.
     ValueError
-        If ``attributes`` has the wrong shape or contains non-finite values,
-        or if ``threshold`` is not finite.
+        If ``image`` or ``parent`` has an invalid shape or values,
+        ``attributes`` has the wrong shape or contains non-finite values,
+        ``R`` is not a traversal permutation, or ``threshold`` is not finite.
     """
+    if not isinstance(image, np.ndarray) or np.ma.isMaskedArray(image):
+        raise TypeError("image must be an unmasked NumPy array")
+    image = np.asarray(image)
+    if image.ndim != 2 or image.size == 0:
+        raise ValueError("image must have two non-empty dimensions")
+    if image.dtype.kind not in "iuf":
+        raise TypeError("image must have a real integer or floating-point dtype")
+    if not np.all(np.isfinite(image)):
+        raise ValueError("image must contain only finite values")
+    if not isinstance(parent, np.ndarray) or np.ma.isMaskedArray(parent):
+        raise TypeError("parent must be an unmasked NumPy array")
+    parent = np.asarray(parent)
+    if parent.shape != image.shape:
+        raise ValueError("parent must have the same shape as image")
+    if parent.dtype.kind not in "iu":
+        raise TypeError("parent must have an integer dtype")
+    if not isinstance(R, np.ndarray) or np.ma.isMaskedArray(R):
+        raise TypeError("R must be an unmasked NumPy array")
+    R = np.asarray(R).reshape(-1) if isinstance(R, np.matrix) else np.asarray(R)
+    if R.ndim != 1 or R.size != image.size:
+        raise ValueError("R must be a traversal permutation")
+    if R.dtype.kind not in "iu":
+        raise TypeError("R must have an integer dtype")
+    parents_raw = parent.ravel(order="C")
+    traversal_raw = R
+    if (
+        np.any(traversal_raw < 0)
+        or np.any(traversal_raw >= image.size)
+        or np.unique(traversal_raw).size != image.size
+    ):
+        raise ValueError("R must contain each C-order pixel index exactly once")
+    if np.any(parents_raw < 0) or np.any(parents_raw >= image.size):
+        raise ValueError("parent indices must refer to pixels in image")
+    parents = parents_raw.astype(np.intp, copy=False)
+    traversal = traversal_raw.astype(np.intp, copy=False)
     if not isinstance(attributes, np.ndarray) or np.ma.isMaskedArray(attributes):
         raise TypeError("attributes must be an unmasked NumPy array")
+    attributes = np.asarray(attributes)
     if attributes.dtype.kind not in "iuf":
         raise TypeError("attributes must have a real integer or floating-point dtype")
     if attributes.shape != image.shape:
@@ -75,15 +113,14 @@ def direct_filter(
         return bool(value < threshold)
 
     values = image.ravel(order="C")
-    parents = parent.ravel(order="C")
     attribute_values = attributes.ravel(order="C")
     output = np.empty(image.size, dtype=image.dtype)
-    root = R[0]
+    root = int(traversal[0])
     output[root] = (
         0 if _below_threshold(attribute_values[root].item()) else values[root]
     )
 
-    for pixel in R[1:]:
+    for pixel in traversal[1:]:
         ancestor = parents[pixel]
         if values[pixel] == values[ancestor] or _below_threshold(
             attribute_values[pixel].item()

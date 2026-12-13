@@ -81,3 +81,19 @@ def test_immersion_after_border_has_documented_shape() -> None:
 
     assert m.shape == (2 * img.shape[0] + 3, 2 * img.shape[1] + 3)
     assert maximum.shape == m.shape
+
+
+def test_rejects_masked_array() -> None:
+    """Reject masked arrays instead of using hidden backing values."""
+    img = np.ma.array([[1, 2]], mask=[[False, True]], dtype=np.uint8)
+    with pytest.raises(TypeError):
+        immersion(img)
+
+
+def test_accepts_matrix_as_plain_array() -> None:
+    """Normalize a NumPy matrix and return ordinary ndarray outputs."""
+    img = np.matrix([[1, 2], [3, 4]], dtype=np.uint8)
+    m, maximum = immersion(img)
+    assert isinstance(m, np.ndarray)
+    assert not isinstance(m, np.matrix)
+    assert isinstance(maximum, np.ndarray)

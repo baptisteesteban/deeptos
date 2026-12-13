@@ -24,8 +24,13 @@ def add_median_border(image: np.ndarray) -> np.ndarray:
     ValueError
         If ``image`` is not two-dimensional or has an empty dimension.
     TypeError
-        If ``image`` does not have dtype ``uint8``.
+        If ``image`` is masked or does not have dtype ``uint8``.
     """
+    if not isinstance(image, np.ndarray):
+        raise TypeError("image must be a NumPy array")
+    if np.ma.isMaskedArray(image):
+        raise TypeError("image must be an unmasked NumPy array")
+    image = np.asarray(image)
     if image.ndim != 2:
         raise ValueError("image must be two-dimensional")
     if image.shape[0] == 0 or image.shape[1] == 0:

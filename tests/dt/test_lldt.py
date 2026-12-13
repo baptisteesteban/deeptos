@@ -91,3 +91,23 @@ def test_rejects_non_uint8_arrays_and_non_singleton_root() -> None:
     maximum[0, 0] = 1
     with pytest.raises(ValueError):
         lldt(np.zeros((5, 5), dtype=np.uint8), maximum, (0, 0))
+
+
+def test_rejects_masked_arrays() -> None:
+    """Reject masked endpoint arrays instead of exposing backing values."""
+    m = np.ma.array(
+        np.zeros((2, 2), dtype=np.uint8), mask=[[False, True], [False, False]]
+    )
+    maximum = np.zeros((2, 2), dtype=np.uint8)
+    with pytest.raises(TypeError):
+        lldt(m, maximum, (0, 0))
+
+
+def test_accepts_matrix_endpoints() -> None:
+    """Normalize NumPy matrix endpoints and return plain ndarrays."""
+    m = np.matrix([[0, 0]], dtype=np.uint8)
+    maximum = np.matrix([[0, 0]], dtype=np.uint8)
+    F, D = lldt(m, maximum, (0, 0))
+    assert isinstance(F, np.ndarray)
+    assert not isinstance(F, np.matrix)
+    assert isinstance(D, np.ndarray)

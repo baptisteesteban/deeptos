@@ -42,6 +42,10 @@ def lldt(
     """
     if not isinstance(m, np.ndarray) or not isinstance(M, np.ndarray):
         raise TypeError("m and M must be numpy.ndarray instances")
+    if np.ma.isMaskedArray(m) or np.ma.isMaskedArray(M):
+        raise TypeError("m and M must be unmasked NumPy arrays")
+    m = np.asarray(m)
+    M = np.asarray(M)
     if m.dtype != np.uint8 or M.dtype != np.uint8:
         raise TypeError("m and M must have dtype uint8")
     if m.ndim != 2 or M.ndim != 2:

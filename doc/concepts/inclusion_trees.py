@@ -243,7 +243,6 @@ tree of shapes flattens both bright and dark small objects.
 """
 
 import matplotlib.pyplot as plt
-import numpy as np
 from skimage import data
 
 from deeptos.dt import lldt

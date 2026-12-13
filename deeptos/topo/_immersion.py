@@ -22,8 +22,13 @@ def immersion(img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     ValueError
         If ``img`` is not two-dimensional or has an empty dimension.
     TypeError
-        If ``img`` does not have dtype ``uint8``.
+        If ``img`` is masked or does not have dtype ``uint8``.
     """
+    if not isinstance(img, np.ndarray):
+        raise TypeError("img must be a NumPy array")
+    if np.ma.isMaskedArray(img):
+        raise TypeError("img must be an unmasked NumPy array")
+    img = np.asarray(img)
     if img.ndim != 2:
         raise ValueError("img must be two-dimensional")
     if img.shape[0] == 0 or img.shape[1] == 0:
