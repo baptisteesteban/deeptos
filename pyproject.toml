@@ -22,3 +22,7 @@ dev = [
     "ruff>=0.17.7",
     "ty>=1.4.0",
 ]
+doc = [
+    "matplotlib>=3.11.2",
+    "scikit-image>=0.26.0",
+]

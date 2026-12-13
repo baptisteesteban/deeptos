@@ -14,8 +14,8 @@ def immersion(img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     Returns
     -------
     tuple[numpy.ndarray, numpy.ndarray]
-        The minimum and maximum interval value arrays, each with shape
-        ``(2 * height - 1, 2 * width - 1)`` and dtype ``uint8``.
+        The minimum and maximum interval value arrays ``m`` and ``M``, each
+        with shape ``(2 * height - 1, 2 * width - 1)`` and dtype ``uint8``.
 
     Raises
     ------
@@ -34,20 +34,20 @@ def immersion(img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     height, width = img.shape
     output_shape = (2 * height - 1, 2 * width - 1)
     m = np.empty(output_shape, dtype=np.uint8)
-    maximum = np.empty(output_shape, dtype=np.uint8)
+    M = np.empty(output_shape, dtype=np.uint8)
 
     m[::2, ::2] = img
-    maximum[::2, ::2] = img
+    M[::2, ::2] = img
 
     horizontal_min = np.minimum(img[:, :-1], img[:, 1:])
     horizontal_max = np.maximum(img[:, :-1], img[:, 1:])
     m[::2, 1::2] = horizontal_min
-    maximum[::2, 1::2] = horizontal_max
+    M[::2, 1::2] = horizontal_max
 
     vertical_min = np.minimum(img[:-1, :], img[1:, :])
     vertical_max = np.maximum(img[:-1, :], img[1:, :])
     m[1::2, ::2] = vertical_min
-    maximum[1::2, ::2] = vertical_max
+    M[1::2, ::2] = vertical_max
 
     top_left = img[:-1, :-1]
     top_right = img[:-1, 1:]
@@ -57,9 +57,9 @@ def immersion(img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         np.minimum(top_left, top_right),
         np.minimum(bottom_left, bottom_right),
     )
-    maximum[1::2, 1::2] = np.maximum(
+    M[1::2, 1::2] = np.maximum(
         np.maximum(top_left, top_right),
         np.maximum(bottom_left, bottom_right),
     )
 
-    return m, maximum
+    return m, M
