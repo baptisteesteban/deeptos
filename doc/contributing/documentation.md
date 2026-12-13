@@ -17,6 +17,10 @@ from the repository root:
 uv run --group doc python doc/concepts/<concept>.py
 ```
 
+For the gallery, begin the raw triple-quoted docstring with a Markdown
+Setext-style title (a title followed by a line of `=` characters). Use
+Markdown for the rest of the explanation.
+
 ### Explain a concept in a reader-friendly order
 
 Organize the explanation so a reader can connect the mathematical idea to
@@ -40,3 +44,15 @@ the program:
    to the concept.
 8. **Further reading:** Cite the relevant source and include its DOI when
    available.
+
+## Building the documentation
+
+Build the HTML site and execute the concept examples from the repository root:
+
+```sh
+uv run --group doc sphinx-build -n -W --keep-going -b html doc doc/_build/html
+```
+
+Open `doc/_build/html/index.html` to view the result. Gallery examples are
+cached; to rerun them after changing the implementation, add
+`-D sphinx_gallery_conf.run_stale_examples=True` to the build command.

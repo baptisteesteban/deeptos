@@ -1,4 +1,5 @@
-r"""# Level Lines Distance Transform (LLDT)
+r"""Level Lines Distance Transform (LLDT)
+=====================================
 
 ## What the transform measures
 
