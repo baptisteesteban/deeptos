@@ -38,21 +38,21 @@ def _components(mask: np.ndarray, connectivity: int) -> list[set[int]]:
 def _assert_tree(image: np.ndarray, connectivity: int) -> None:
     """Check all upper-level components and canonical representatives."""
     original = image.copy()
-    parent, traversal = max_tree(image, connectivity)
+    parent, R = max_tree(image, connectivity)
     values = image.ravel(order="C")
     parents = parent.ravel()
     assert parent.shape == image.shape
     assert parent.dtype == np.dtype(np.intp)
-    assert traversal.dtype == np.dtype(np.intp)
-    np.testing.assert_array_equal(np.sort(traversal), np.arange(image.size))
+    assert R.dtype == np.dtype(np.intp)
+    np.testing.assert_array_equal(np.sort(R), np.arange(image.size))
     np.testing.assert_array_equal(image, original)
     assert np.all((0 <= parents) & (parents < image.size))
     assert np.all(values[parents] <= values)
     roots = np.flatnonzero(parents == np.arange(image.size))
     assert len(roots) == 1
     position = np.empty(image.size, dtype=np.intp)
-    position[traversal] = np.arange(image.size)
-    for pixel in traversal:
+    position[R] = np.arange(image.size)
+    for pixel in R:
         if parents[pixel] != pixel:
             assert position[parents[pixel]] < position[pixel]
         ancestor = parents[pixel]

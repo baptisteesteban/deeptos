@@ -25,7 +25,7 @@ def max_tree(image: np.ndarray, connectivity: int = 4) -> tuple[np.ndarray, np.n
         Array with the same shape as ``image`` and dtype ``numpy.intp``.
         Each value is the C-order flattened index of its parent. The root
         is its own parent.
-    traversal : numpy.ndarray
+    R : numpy.ndarray
         One-dimensional ``numpy.intp`` permutation of C-order pixel indices,
         with every parent appearing before its children.
 
@@ -55,7 +55,7 @@ def max_tree(image: np.ndarray, connectivity: int = 4) -> tuple[np.ndarray, np.n
 
     height, width = image.shape
     values = image.ravel(order="C")
-    traversal = np.argsort(values, kind="stable").astype(np.intp, copy=False)
+    R = np.argsort(values, kind="stable").astype(np.intp, copy=False)
     parent = np.empty(image.size, dtype=np.intp)
     union_parent = np.full(image.size, -1, dtype=np.intp)
     offsets = [(-1, 0), (0, -1), (0, 1), (1, 0)]
@@ -73,7 +73,7 @@ def max_tree(image: np.ndarray, connectivity: int = 4) -> tuple[np.ndarray, np.n
             index = next_index
         return root
 
-    for pixel in traversal[::-1]:
+    for pixel in R[::-1]:
         parent[pixel] = pixel
         union_parent[pixel] = pixel
         row, column = divmod(int(pixel), width)
@@ -90,9 +90,9 @@ def max_tree(image: np.ndarray, connectivity: int = 4) -> tuple[np.ndarray, np.n
                 parent[root] = pixel
                 union_parent[root] = pixel
 
-    for pixel in traversal:
+    for pixel in R:
         ancestor = parent[pixel]
         if values[parent[ancestor]] == values[ancestor]:
             parent[pixel] = parent[ancestor]
 
-    return parent.reshape(image.shape), traversal
+    return parent.reshape(image.shape), R
