@@ -1,5 +1,10 @@
 # AGENTS.md
 
+## Agentic
+
+Envery time a specification is required, create a `.agent/SPECIFICATION.md` and
+make it inside.
+
 ## Project workflow
 
 - This Python codebase is managed with `uv`. Use `uv` to manage dependencies
