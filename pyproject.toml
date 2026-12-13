@@ -4,4 +4,21 @@ version = "0.1.0"
 description = "This project aims to combine the Tree of Shapes and deep learning."
 requires-python = ">=3.14"
 authors = [{ name = "Baptiste Esteban", email = "baptiste.esteban@epita.fr" }]
-dependencies = []
+dependencies = [
+    "numpy>=2.5.5",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "deeptos"
+module-root = "."
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
+]

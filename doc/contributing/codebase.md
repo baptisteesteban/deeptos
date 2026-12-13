@@ -13,14 +13,18 @@ module should focus on one functionality. For example:
 ```text
 deeptos/
 ├── __init__.py
-└── topo/
+├── topo/
     ├── __init__.py
     └── _immersion.py
+└── utils/
+    ├── __init__.py
+    └── _add_median_border.py
 ```
 
-Callers should use the public package API, for example
-`from deeptos.topo import immersion`, rather than importing from
-`deeptos.topo._immersion`.
+Callers should use the public package API, such as
+`from deeptos.topo import immersion` or
+`from deeptos.utils import add_median_border`, rather than importing from
+private implementation modules such as `deeptos.topo._immersion`.
 
 ## Naming and responsibilities
 
