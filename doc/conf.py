@@ -10,16 +10,30 @@ from sphinx.errors import ExtensionError
 matplotlib.use("Agg")
 
 project = "deeptos"
-extensions = ["myst_parser", "sphinx_gallery.gen_gallery"]
+extensions = [
+    "myst_parser",
+    "sphinx.ext.autodoc",
+    "sphinx.ext.autosummary",
+    "sphinx.ext.napoleon",
+    "sphinx_gallery.gen_gallery",
+]
+templates_path = ["_templates"]
 myst_enable_extensions = ["dollarmath"]
 exclude_patterns = ["_build", "concepts/GALLERY_HEADER.rst"]
+autosummary_generate = True
+nitpick_ignore = [
+    ("py:class", "numpy.ndarray"),
+    ("py:class", "numpy.floating"),
+    ("py:class", "numpy.integer"),
+    ("py:class", "optional"),
+]
 
 sphinx_gallery_conf = {
     "examples_dirs": "concepts",
     "gallery_dirs": "auto_concepts",
     "filename_pattern": r"\.py$",
     "abort_on_example_error": True,
-    "write_computation_times": False
+    "write_computation_times": False,
 }
 
 

@@ -8,5 +8,6 @@ __pycache__/
 .ty_cache/
 
 doc/_build/
+doc/api/generated/
 doc/auto_concepts/
 doc/sg_execution_times.rst

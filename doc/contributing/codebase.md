@@ -61,6 +61,13 @@ def immersion(img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """
 ```
 
+## API reference
+
+When adding a public function to `deeptos` or one of its submodules, expose it
+through the appropriate `__init__.py` and include it in that module's
+`__all__`. Its docstring will then be available to generate the corresponding
+API reference page; do not edit generated API pages manually.
+
 ## Code quality checks
 
 Before submitting changes, ensure the codebase passes all of these checks:
