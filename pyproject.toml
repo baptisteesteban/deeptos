@@ -19,6 +19,8 @@ module-root = "."
 
 [dependency-groups]
 dev = [
+    "dash>=4.5.2",
+    "pillow>=13.0.0",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
     "ty>=1.4.0",
@@ -30,3 +32,9 @@ doc = [
     "sphinx>=9.2.0",
     "sphinx-gallery>=0.22.1",
 ]
+
+[tool.ruff]
+src = [".", "apps/tosviz2d/src"]
+
+[tool.ty.environment]
+extra-paths = ["apps/tosviz2d/src"]

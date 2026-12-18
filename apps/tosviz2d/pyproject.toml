@@ -1,0 +1,15 @@
+[project]
+name = "tosviz2d"
+authors = [
+    {name = "Baptiste Esteban", email = "baptiste.esteban@epita.fr"}
+]
+version = "0.1.0"
+dependencies = [
+    "dash>=4.5.2",
+    "deeptos",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
+]
+
+[tool.uv.sources]
+deeptos = {path = "../..", editable = true}
