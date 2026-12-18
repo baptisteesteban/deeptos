@@ -1,1 +1,13 @@
-.agent
+.agent/
+
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ty_cache/
+
+doc/_build/
+doc/api/generated/
+doc/auto_concepts/
+doc/sg_execution_times.rst
