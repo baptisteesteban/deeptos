@@ -3,33 +3,66 @@
 import numpy as np
 import plotly.graph_objects as go
 from dash import dcc, html
+from plotly.colors import sample_colorscale
+
+from level_lines import LevelLines
 
 IMAGE_GRAPH_ID = "image-graph"
+LINE_COLORSCALE = "Turbo"
 
 
-def make_figure(img: np.ndarray | None = None) -> go.Figure:
-    """Build the figure displaying a grayscale image.
+def make_figure(
+    F: np.ndarray | None = None,
+    lines: LevelLines | None = None,
+    depth_step: int = 1,
+) -> go.Figure:
+    """Build the figure displaying the level-line map and the level lines.
 
     Parameters
     ----------
-    img : numpy.ndarray, optional
-        Two-dimensional ``uint8`` image. An empty figure is built if None.
+    F : numpy.ndarray, optional
+        Two-dimensional ``uint8`` level-line map on the immersed grid. An
+        empty figure is built if None.
+    lines : dict[int, tuple[numpy.ndarray, numpy.ndarray]], optional
+        Level lines by inclusion depth, in image domain coordinates.
+    depth_step : int, optional
+        Only the lines of depths 1, 1 + depth_step, 1 + 2 * depth_step, ...
+        are displayed.
 
     Returns
     -------
     plotly.graph_objects.Figure
-        Figure with a fixed 0-255 grayscale range and equal aspect ratio.
+        Figure with a fixed 0-255 grayscale range, equal aspect ratio, and
+        level lines colored by inclusion depth.
     """
     fig = go.Figure()
-    if img is not None:
+    if F is not None:
         fig.add_trace(
             go.Heatmap(
-                z=img,
+                z=F,
+                x=np.arange(F.shape[1]) / 2,
+                y=np.arange(F.shape[0]) / 2,
                 colorscale="gray",
                 zmin=0,
                 zmax=255,
                 showscale=False,
                 hovertemplate="x=%{x}, y=%{y}, value=%{z}<extra></extra>",
+            )
+        )
+    lines = lines or {}
+    max_depth = max(lines, default=1)
+    for depth, (x, y) in sorted(lines.items()):
+        if (depth - 1) % depth_step:
+            continue
+        color = sample_colorscale(LINE_COLORSCALE, depth / max(max_depth, 1))[0]
+        fig.add_trace(
+            go.Scattergl(
+                x=x,
+                y=y,
+                mode="lines",
+                line={"color": color, "width": 1.5},
+                hoverinfo="skip",
+                showlegend=False,
             )
         )
     fig.update_layout(margin={"l": 0, "r": 0, "t": 0, "b": 0})
@@ -38,7 +71,7 @@ def make_figure(img: np.ndarray | None = None) -> go.Figure:
     return fig
 
 
-def make_graph_style(img: np.ndarray | None = None) -> dict[str, str]:
+def make_graph_style(F: np.ndarray | None = None) -> dict[str, str]:
     """Compute the graph style so that it exactly fits the image.
 
     The graph takes the image aspect ratio and is as large as possible while
@@ -46,17 +79,17 @@ def make_graph_style(img: np.ndarray | None = None) -> dict[str, str]:
 
     Parameters
     ----------
-    img : numpy.ndarray, optional
-        Two-dimensional image. The graph is hidden if None.
+    F : numpy.ndarray, optional
+        Displayed two-dimensional array. The graph is hidden if None.
 
     Returns
     -------
     dict[str, str]
         CSS style of the graph.
     """
-    if img is None:
+    if F is None:
         return {"display": "none"}
-    h, w = img.shape
+    h, w = F.shape
     return {
         "aspectRatio": f"{w} / {h}",
         "width": f"min(100cqw, 100cqh * {w} / {h})",
