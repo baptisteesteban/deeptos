@@ -1,6 +1,82 @@
 """Construct a canonical max-tree of a grayscale image."""
 
 import numpy as np
+from numba import njit
+
+
+def _max_tree_core(
+    values: np.ndarray,
+    height: int,
+    width: int,
+    R: np.ndarray,
+    row_offsets: np.ndarray,
+    column_offsets: np.ndarray,
+) -> np.ndarray:
+    """Build the flat max-tree from validated, flattened input arrays.
+
+    Parameters
+    ----------
+    values : numpy.ndarray
+        C-order flattened image values.
+    height : int
+        Image height.
+    width : int
+        Image width.
+    R : numpy.ndarray
+        Stable ascending pixel traversal.
+    row_offsets : numpy.ndarray
+        Row offsets for the selected pixel connectivity.
+    column_offsets : numpy.ndarray
+        Column offsets for the selected pixel connectivity.
+
+    Returns
+    -------
+    numpy.ndarray
+        Flat parent array with dtype ``numpy.intp``.
+    """
+    parent = np.empty(values.size, dtype=np.intp)
+    union_parent = np.full(values.size, -1, dtype=np.intp)
+
+    def find_root(index: int) -> int:
+        """Find a union-find root and compress the traversed path."""
+        root = index
+        while union_parent[root] != root:
+            root = union_parent[root]
+        while index != root:
+            next_index = union_parent[index]
+            union_parent[index] = root
+            index = next_index
+        return root
+
+    for order in range(R.size - 1, -1, -1):
+        pixel = R[order]
+        parent[pixel] = pixel
+        union_parent[pixel] = pixel
+        row = pixel // width
+        column = pixel % width
+        for offset_index in range(row_offsets.size):
+            neighbor_row = row + row_offsets[offset_index]
+            neighbor_column = column + column_offsets[offset_index]
+            if not (0 <= neighbor_row < height and 0 <= neighbor_column < width):
+                continue
+            neighbor = neighbor_row * width + neighbor_column
+            if union_parent[neighbor] == -1:
+                continue
+            root = find_root(neighbor)
+            if root != pixel:
+                parent[root] = pixel
+                union_parent[root] = pixel
+
+    for order in range(R.size):
+        pixel = R[order]
+        ancestor = parent[pixel]
+        if values[parent[ancestor]] == values[ancestor]:
+            parent[pixel] = parent[ancestor]
+
+    return parent
+
+
+_max_tree_core_jit = njit(cache=True)(_max_tree_core)
 
 
 def max_tree(image: np.ndarray, connectivity: int = 4) -> tuple[np.ndarray, np.ndarray]:
@@ -57,43 +133,15 @@ def max_tree(image: np.ndarray, connectivity: int = 4) -> tuple[np.ndarray, np.n
     height, width = image.shape
     values = image.ravel(order="C")
     R = np.argsort(values, kind="stable").astype(np.intp, copy=False)
-    parent = np.empty(image.size, dtype=np.intp)
-    union_parent = np.full(image.size, -1, dtype=np.intp)
     offsets = [(-1, 0), (0, -1), (0, 1), (1, 0)]
     if connectivity == 8:
         offsets.extend([(-1, -1), (-1, 1), (1, -1), (1, 1)])
-
-    def find_root(index: int) -> int:
-        """Find a union-find root and compress the traversed path."""
-        root = index
-        while union_parent[root] != root:
-            root = int(union_parent[root])
-        while index != root:
-            next_index = int(union_parent[index])
-            union_parent[index] = root
-            index = next_index
-        return root
-
-    for pixel in R[::-1]:
-        parent[pixel] = pixel
-        union_parent[pixel] = pixel
-        row, column = divmod(int(pixel), width)
-        for row_offset, column_offset in offsets:
-            neighbor_row = row + row_offset
-            neighbor_column = column + column_offset
-            if not (0 <= neighbor_row < height and 0 <= neighbor_column < width):
-                continue
-            neighbor = neighbor_row * width + neighbor_column
-            if union_parent[neighbor] == -1:
-                continue
-            root = find_root(neighbor)
-            if root != pixel:
-                parent[root] = pixel
-                union_parent[root] = pixel
-
-    for pixel in R:
-        ancestor = parent[pixel]
-        if values[parent[ancestor]] == values[ancestor]:
-            parent[pixel] = parent[ancestor]
-
+    row_offsets = np.array([offset[0] for offset in offsets], dtype=np.intp)
+    column_offsets = np.array([offset[1] for offset in offsets], dtype=np.intp)
+    core = (
+        _max_tree_core_jit
+        if values.dtype.kind in "iu" or values.dtype.itemsize in (4, 8)
+        else _max_tree_core
+    )
+    parent = core(values, height, width, R, row_offsets, column_offsets)
     return parent.reshape(image.shape), R

@@ -49,6 +49,16 @@ def test_noncanonical_attribute_is_not_used() -> None:
     )
 
 
+def test_compiled_path_handles_float_image_and_failing_root() -> None:
+    """Keep a passing descendant when the compiled path rejects the root."""
+    image = np.array([[-2.0, -1.0, 1.0]])
+    parent, R = max_tree(image)
+    attributes = np.array([[0, 0, 2]], dtype=np.intp)
+    np.testing.assert_array_equal(
+        direct_filter(image, parent, R, attributes, 2), [[0.0, 0.0, 1.0]]
+    )
+
+
 def test_large_integer_threshold() -> None:
     """Compare large integers without overflow or floating-point rounding."""
     image = np.array([[1, 2]], dtype=np.uint8)

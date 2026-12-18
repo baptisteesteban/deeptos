@@ -5,6 +5,7 @@ description = "This project aims to combine the Tree of Shapes and deep learning
 requires-python = ">=3.14"
 authors = [{ name = "Baptiste Esteban", email = "baptiste.esteban@epita.fr" }]
 dependencies = [
+    "numba>=0.68.1",
     "numpy>=2.5.5",
 ]
 

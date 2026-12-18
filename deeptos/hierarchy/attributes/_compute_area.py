@@ -1,6 +1,35 @@
 """Compute max-tree component areas."""
 
 import numpy as np
+from numba import njit
+
+
+@njit(cache=True)
+def _compute_area_core(
+    parents: np.ndarray,
+    traversal: np.ndarray,
+    area: np.ndarray,
+) -> np.ndarray:
+    """Accumulate pixel contributions toward their tree ancestors.
+
+    Parameters
+    ----------
+    parents : numpy.ndarray
+        Flat parent indices with dtype ``numpy.intp``.
+    traversal : numpy.ndarray
+        Parent-before-child pixel order with dtype ``numpy.intp``.
+    area : numpy.ndarray
+        Flat initial contributions with dtype ``numpy.intp``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Flat accumulated areas with dtype ``numpy.intp``.
+    """
+    for order in range(traversal.size - 1, 0, -1):
+        pixel = traversal[order]
+        area[parents[pixel]] += area[pixel]
+    return area
 
 
 def compute_area(
@@ -75,6 +104,5 @@ def compute_area(
         if weights.shape != parent.shape:
             raise ValueError("weights must have the same shape as parent")
         area = weights.ravel(order="C").astype(np.intp)
-    for pixel in traversal[:0:-1]:
-        area[parents[pixel]] += area[pixel]
+    area = _compute_area_core(parents, traversal, area)
     return area.reshape(parent.shape)

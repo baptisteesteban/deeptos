@@ -186,3 +186,15 @@ def test_accepts_matrix_as_plain_array() -> None:
     assert isinstance(parent, np.ndarray)
     assert not isinstance(parent, np.matrix)
     assert isinstance(R, np.ndarray)
+
+
+@pytest.mark.parametrize("dtype", [np.float16, np.longdouble])
+def test_falls_back_for_float_dtypes_outside_numba_support(
+    dtype: type[np.floating],
+) -> None:
+    """Keep accepted floating dtypes working when Numba cannot compile them."""
+    image = np.array([[0.5, -2.0], [0.5, 1.25]], dtype=dtype)
+    expected = max_tree(image.astype(np.float64))
+    actual = max_tree(image)
+    np.testing.assert_array_equal(actual[0], expected[0])
+    np.testing.assert_array_equal(actual[1], expected[1])

@@ -1,6 +1,53 @@
 """Directly filter a max-tree using component attributes."""
 
 import numpy as np
+from numba import njit
+
+
+@njit(cache=True)
+def _direct_filter_core(
+    values: np.ndarray,
+    parents: np.ndarray,
+    traversal: np.ndarray,
+    attributes: np.ndarray,
+    threshold: int,
+) -> np.ndarray:
+    """Reconstruct an image using validated intp attributes.
+
+    Parameters
+    ----------
+    values : numpy.ndarray
+        Flat image values.
+    parents : numpy.ndarray
+        Flat parent indices with dtype ``numpy.intp``.
+    traversal : numpy.ndarray
+        Parent-before-child pixel order with dtype ``numpy.intp``.
+    attributes : numpy.ndarray
+        Flat component attributes with dtype ``numpy.intp``.
+    threshold : int
+        Integer filtering threshold.
+
+    Returns
+    -------
+    numpy.ndarray
+        Flat filtered image with the same dtype as ``values``.
+    """
+    output = np.empty(values.size, dtype=values.dtype)
+    root = traversal[0]
+    if attributes[root] < threshold:
+        output[root] = 0
+    else:
+        output[root] = values[root]
+
+    for order in range(1, traversal.size):
+        pixel = traversal[order]
+        ancestor = parents[pixel]
+        if values[pixel] == values[ancestor] or attributes[pixel] < threshold:
+            output[pixel] = output[ancestor]
+        else:
+            output[pixel] = values[pixel]
+
+    return output
 
 
 def direct_filter(
@@ -114,6 +161,21 @@ def direct_filter(
 
     values = image.ravel(order="C")
     attribute_values = attributes.ravel(order="C")
+    if (
+        attributes.dtype == np.dtype(np.intp)
+        and isinstance(threshold, int)
+        and np.iinfo(np.intp).min <= threshold <= np.iinfo(np.intp).max
+        and (image.dtype.kind != "f" or image.dtype.itemsize in (4, 8))
+    ):
+        output = _direct_filter_core(
+            values,
+            parents,
+            traversal,
+            attribute_values,
+            threshold,
+        )
+        return output.reshape(image.shape)
+
     output = np.empty(image.size, dtype=image.dtype)
     root = int(traversal[0])
     output[root] = (
