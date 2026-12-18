@@ -107,27 +107,6 @@ descendant stays even when an ancestor fails, which is why `direct_filter`
 makes no assumption on the attribute. The area is increasing with inclusion, so removing small nodes
 is the classical *area opening*.
 
-### Worked example
-
-Take the one-row image `[[1, 3, 3, 1, 5]]`. With 4-connectivity, the
-components of the upper level sets are: the whole row (level 1), the component
-`{1, 2}` (level 3) and the component `{4}` (level 5). The resulting tree has
-three nodes, represented by the positions 0, 1 and 4:
-
-```text
-input:  [[1, 3, 3, 1, 5]]
-parent: [[0, 0, 1, 0, 0]]
-R:      [0, 3, 1, 2, 4]
-area:   [[5, 2, 1, 1, 1]]
-```
-
-The areas of the three nodes are 5, 2 and 1. The 1 stored at position 2 is a
-partial sum: position 2 is noncanonical (it has the level of its parent,
-position 1), and the real area of the level-3 node is read at position 1. With
-$\lambda_a = 2$, the root and the level-3 node pass (by equality), and the
-single-pixel node at level 5 is removed: its pixel takes the level of its
-parent, hence the output `[[1, 3, 3, 1, 1]]`.
-
 ## Part 3: The tree of shapes
 
 ### Definition
@@ -189,30 +168,6 @@ of its parent: a bright shape is lowered, a dark one is raised, so the
 operator is not antiextensive, unlike the max-tree one. The original image
 grid is retrieved with `[::2, ::2]`.
 
-### Worked example
-
-For the unbordered `uint8` image `[[5, 1, 3]]`:
-
-```text
-lower m: [[5, 1, 1, 1, 3]]
-upper M: [[5, 5, 1, 3, 3]]
-F:       [[5, 5, 1, 1, 3]]
-D:       [[0, 0, 4, 4, 6]]
-parent:  [[0, 0, 0, 2, 2]]
-R:       [0, 1, 2, 3, 4]
-area:    [[5, 1, 3, 1, 1]]
-```
-
-The tree has three nodes, represented by the cells 0, 2 and 4, with levels 5,
-1 and 3 and areas 5, 3 and 1: the bright object 3 is inside the dark object 1,
-which is inside the bright background 5. With a threshold of 3, the
-level-3 shape (area 1) fails and takes the level of its parent, 1, giving
-`[[5, 5, 1, 1, 1]]`, i.e. `[[5, 1, 1]]` on the original grid; the dark shape
-passes by equality. With a threshold of 4, the dark shape (area 3) fails too and takes
-the level 5 of the root, giving `[[5, 5, 5, 5, 5]]`. Note that the max-tree,
-which only sees bright components, has no node
-for the dark pixel 1: the tree of shapes does.
-
 ### Filtering the camera image
 
 Figure 1 runs the two filters on `skimage.data.camera()`: the input, the
@@ -243,35 +198,40 @@ tree of shapes flattens both bright and dark small objects.
 """
 
 import matplotlib.pyplot as plt
+import numpy as np
 from skimage import data
 
-from deeptos.dt import lldt
 from deeptos.hierarchy import direct_filter, max_tree, tos
 from deeptos.hierarchy.attributes import compute_area
-from deeptos.topo import immersion
+from deeptos.utils import add_median_border
 
-# Filtering the camera image with both trees
+# Example image
 camera = data.camera()
+
+# Building and filtering the max-tree
 mt_parent, mt_R = max_tree(camera, 4)
 mt_area = compute_area(mt_parent, mt_R)
-mt_filtered = direct_filter(camera, mt_parent, mt_R, mt_area, 2000)
+mt_filtered = direct_filter(camera, mt_parent, mt_R, mt_area, 1000)
 
-F, parent, R = tos(camera)
-area = compute_area(parent, R)
-# The tree comes from D but the filter reads F: both must find the same nodes
-m, M = immersion(camera)
-_, D = lldt(m, M, (0, 0))
-tos_filtered = direct_filter(F, parent, R, area, 8000)[::2, ::2]
+# Building and filtering the ToS
+bordered = add_median_border(camera)
+F, parent, R = tos(bordered)
+# Only the 2-faces (original pixels) count in the area
+k2 = np.zeros(parent.shape, dtype=bool)
+k2[::2, ::2] = True
+area = compute_area(parent, R, k2)
+tos_filtered = direct_filter(F, parent, R, area, 1000)[2:-2:2, 2:-2:2]
 
+# Plot
 fig, axes = plt.subplots(1, 3, figsize=(15, 5), layout="constrained")
 for axis, image, title in zip(
     axes,
     (camera, mt_filtered, tos_filtered),
-    ("Camera", "Max-tree, area >= 2000 pixels", "Tree of shapes, area >= 8000 cells"),
+    ("Camera", "Max-tree", "Tree of shapes"),
     strict=True,
 ):
     axis.imshow(image, cmap="gray", vmin=0, vmax=255)
     axis.set_title(title)
     axis.axis("off")
-fig.suptitle("Figure 1. Area filtering of the camera image")
+fig.suptitle("Area filtering of the camera image")
 plt.show()

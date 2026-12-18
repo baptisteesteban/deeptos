@@ -77,3 +77,15 @@ def test_rejects_invalid_tree_inputs(parent: np.ndarray, R: np.ndarray) -> None:
     """Reject malformed parent arrays and traversal permutations."""
     with pytest.raises((TypeError, ValueError)):
         compute_area(parent, R)
+
+
+def test_weights_count_only_selected_pixels() -> None:
+    """Accumulate weights instead of ones."""
+    parent = np.array([[0, 0, 1]])
+    R = np.array([0, 1, 2])
+    weights = np.array([[False, True, True]])
+    np.testing.assert_array_equal(compute_area(parent, R, weights), [[2, 2, 1]])
+    with pytest.raises(ValueError):
+        compute_area(parent, R, np.ones((2, 3), dtype=bool))
+    with pytest.raises(TypeError):
+        compute_area(parent, R, np.ones((1, 3)))
